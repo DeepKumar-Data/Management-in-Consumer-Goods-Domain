@@ -1,0 +1,73 @@
+Ad-hoc-requests solutions
+
+PROB 1 -
+
+SELECT 
+	DISTINCT(market)
+FROM dim_customer
+WHERE 
+	customer = "Atliq Exclusive" AND
+	region = "APAC"
+============================
+PROB 2 -
+
+WITH unique_products AS 
+		(SELECT 
+			COUNT(DISTINCT CASE WHEN fiscal_year = 2020 THEN p.product_code END) AS unique_product_2020,
+			COUNT(DISTINCT CASE WHEN fiscal_year = 2021 THEN p.product_code END) AS unique_product_2021
+		FROM dim_product p
+		JOIN fact_sales_monthly s
+		USING (product_code)
+		)
+                        
+SELECT 
+	unique_product_2020,
+    unique_product_2021,
+    (unique_product_2021 - unique_product_2020) *100 / unique_product_2020 AS percentage_chg 
+FROM unique_products;
+===========================
+PROB 3-
+
+SELECT 
+	segment,
+    COUNT(DISTINCT(product_code)) AS product_count
+FROM dim_product
+GROUP BY segment
+ORDER BY product_count desc;
+===========================
+PROB 4-
+
+WITH unique_products AS 
+			(SELECT 
+				segment,
+				COUNT(DISTINCT 
+						CASE WHEN fiscal_year = 2020 THEN p.product_code END) AS product_count_2020,
+				COUNT(DISTINCT 
+						CASE WHEN fiscal_year = 2021 THEN p.product_code END) AS product_count_2021
+			FROM dim_product p
+			JOIN fact_sales_monthly s
+			USING (product_code)
+			GROUP BY segment)
+                        
+SELECT 
+	segment,
+	product_count_2020,
+    product_count_2021,
+    (product_count_2021 - product_count_2020) AS difference 
+FROM unique_products
+ORDER BY difference DESC;
+==========================
+PROB 5-
+
+SELECT 
+	p.product_code,
+    p.product,
+    CONCAT("$" ,ROUND(manufacturing_cost,2)) AS manufacturing_cost
+FROM dim_product p
+JOIN fact_manufacturing_cost m
+USING (product_code)
+WHERE 
+	manufacturing_cost = (SELECT MAX(manufacturing_cost) FROM fact_manufacturing_cost) OR
+	manufacturing_cost = (SELECT MIN(manufacturing_cost) FROM fact_manufacturing_cost)
+ORDER BY manufacturing_cost DESC
+============================
